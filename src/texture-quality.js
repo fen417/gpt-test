@@ -4,6 +4,10 @@ export function applyTextureFiltering(roots,materials,quality,maxAnisotropy,over
   function apply(material){
     if(!material||visited.has(material))return;visited.add(material);
     for(const value of Object.values(material))if(value?.isTexture&&!textures.has(value)){
+      // GPU-owned render targets (including r187 PMREM cubemaps) have no
+      // CPU image payload. needsUpdate would incorrectly invoke the upload
+      // path on their already allocated storage. Keep their sampler settings.
+      if(value.isRenderTargetTexture||value.isPMREMTexture||value.isDepthTexture)continue;
       textures.add(value);if(value.anisotropy!==limit){
         value.anisotropy=limit;
         // Async KTX2, image and shadow textures can still be empty on the
